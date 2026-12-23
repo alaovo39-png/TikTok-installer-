@@ -94,7 +94,7 @@ class MainActivity : Activity() {
                 found = packageManager.getPackageInfo(pkg, 0)
                 installedPackage = pkg
                 break
-            } catch (_: PackageManager.NameNotFoundException) {
+            } catch (e: PackageManager.NameNotFoundException) {
                 // not installed, try the next candidate
             }
         }
@@ -111,7 +111,7 @@ class MainActivity : Activity() {
         val versionCode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             found.longVersionCode
         } else {
-            @Suppress("DEPRECATION")
+            // Deprecated below API 28, but only reached on old devices.
             found.versionCode.toLong()
         }
         val format = SimpleDateFormat("dd.MM.yyyy HH:mm", Locale.getDefault())
@@ -137,7 +137,7 @@ class MainActivity : Activity() {
         )
         try {
             startActivity(playStore)
-        } catch (_: ActivityNotFoundException) {
+        } catch (e: ActivityNotFoundException) {
             // No Play Store (e.g. a device without Google services): use the official site.
             startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.tiktok.com/download")))
         }
@@ -217,7 +217,7 @@ class MainActivity : Activity() {
             )
             try {
                 startActivity(intent)
-            } catch (_: Exception) {
+            } catch (e: Exception) {
                 startActivity(Intent(Settings.ACTION_SECURITY_SETTINGS))
             }
             return
