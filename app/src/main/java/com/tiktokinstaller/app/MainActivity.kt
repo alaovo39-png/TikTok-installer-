@@ -11,6 +11,7 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.ParcelFileDescriptor
 import android.provider.Settings
 import android.widget.Button
 import android.widget.ProgressBar
@@ -229,8 +230,14 @@ class MainActivity : Activity() {
             val sessionId = installer.createSession(params)
             session = installer.openSession(sessionId)
 
-            session.openWrite("apk").use { out ->
-                File(file).inputStream().use { input -> input.copyTo(out) }
+            val pfd = session.openWrite("apk")
+            try {
+                ParcelFileDescriptor.AutoCloseOutputStream(pfd).use { out ->
+                    file.inputStream().use { input -> input.copyTo(out) }
+                    out.flush()
+                }
+            } finally {
+                pfd.close()
             }
 
             val result = Intent(INSTALL_ACTION)
