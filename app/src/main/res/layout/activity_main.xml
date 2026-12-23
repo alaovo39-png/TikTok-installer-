@@ -66,6 +66,41 @@
             android:layout_marginTop="10dp"
             android:text="Выбрать APK-файл и установить" />
 
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:text="Скачать APK из приложения (не через Google Play)"
+            android:textSize="17sp"
+            android:textStyle="bold" />
+
+        <EditText
+            android:id="@+id/etApkUrl"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:hint="https://…/TikTok.apk"
+            android:imeOptions="actionDone"
+            android:inputType="textUri"
+            android:maxLines="1"
+            android:singleLine="true" />
+
+        <Button
+            android:id="@+id/btnDownloadApk"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="Скачать APK по ссылке и установить" />
+
+        <TextView
+            android:id="@+id/tvDownloadStatus"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:text="Вставьте HTTPS-ссылку на APK, который скачали вы сами, — приложение скачает и установит его."
+            android:textColor="#444444"
+            android:textSize="13sp" />
+
         <Button
             android:id="@+id/btnOpenTikTok"
             android:layout_width="match_parent"
@@ -80,6 +115,20 @@
             android:layout_marginTop="10dp"
             android:text="Удалить TikTok" />
 
+        <Button
+            android:id="@+id/btnSignup"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:text="Завести TikTok (создать аккаунт)" />
+
+        <Button
+            android:id="@+id/btnRobloxSearch"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:text="Смотреть новые видео про Roblox" />
+
         <ProgressBar
             android:id="@+id/progress"
             android:layout_width="wrap_content"
@@ -93,7 +142,7 @@
             android:layout_marginTop="20dp"
             android:background="#FFF3F3"
             android:padding="12dp"
-            android:text="Безопасность: приложение не скачивает «мод»-версии TikTok, не подделывает версию 2026 и не обходит IP- или бан-ограничения — такие APK часто содержат вредоносный код и приводят к блокировке аккаунта. Используйте официальный TikTok из Google Play или APK, источником которого вы доверяете."
+            android:text="Про видео «2023» и «2026»: год роликов решает сервер TikTok, а не приложение и не мод. Лента обновляется, когда вы обновляете TikTok, обновляете ленту, подписываетесь на авторов и ищете темы (например, Roblox). Приложение не скачивает «мод»-версии, не подделывает версию 2026 и не обходит IP- или бан-ограничения — такие APK часто содержат вредоносный код и приводят к блокировке аккаунта. Скачивайте только APK, источнику которого доверяете."
             android:textColor="#7A1F1F"
             android:textSize="13sp" />
 
@@ -102,7 +151,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
             android:gravity="center"
-            android:text="TikTok Installer 1.0.0"
+            android:text="TikTok Installer 1.1.0"
             android:textColor="#888888"
             android:textSize="12sp" />
     </LinearLayout>

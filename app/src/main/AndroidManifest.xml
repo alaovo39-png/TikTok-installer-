@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- Download an APK by URL inside the app (user-supplied HTTPS link only). -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
     <!-- Allow this app to install APK files the user picks themselves (Android 8+). -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 

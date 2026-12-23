@@ -15,11 +15,14 @@ import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.widget.Button
+import android.widget.EditText
 import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
 import java.io.File
 import java.io.FileOutputStream
+import java.net.HttpURLConnection
+import java.net.URL
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -31,12 +34,15 @@ import java.util.zip.ZipFile
  * What this app does (and does not do):
  *  - Opens the official TikTok listing in Google Play (fallback: tiktok.com/download).
  *  - Checks whether TikTok / TikTok Lite is already installed and shows its real version.
- *  - Lets the user pick an APK file they already have and installs it through the
- *    system PackageInstaller, after an Android 8+ "unknown sources" check.
+ *  - Lets the user pick an APK file they already have, or download an APK from an
+ *    HTTPS URL they paste in, and installs it through the system PackageInstaller,
+ *    after an Android 8+ "unknown sources" check.
+ *  - Helps with the account side: sign-up link and a search for new Roblox videos.
  *
  * It deliberately does NOT download modded TikTok builds, spoof the version
  * year, or bypass IP / ban restrictions. Such APKs are a common malware vector
- * and get accounts banned.
+ * and get accounts banned. The video feed (2023 vs 2026) is decided by TikTok's
+ * servers and account activity, not by any installer app.
  */
 class MainActivity : Activity() {
 
@@ -45,6 +51,9 @@ class MainActivity : Activity() {
     private lateinit var progress: ProgressBar
     private lateinit var btnOpenTikTok: Button
     private lateinit var btnUninstall: Button
+    private lateinit var etApkUrl: EditText
+    private lateinit var tvDownloadStatus: TextView
+    private lateinit var btnDownloadApk: Button
 
     private var installedPackage: String? = null
 
@@ -69,11 +78,17 @@ class MainActivity : Activity() {
         progress = findViewById(R.id.progress)
         btnOpenTikTok = findViewById(R.id.btnOpenTikTok)
         btnUninstall = findViewById(R.id.btnUninstall)
+        etApkUrl = findViewById(R.id.etApkUrl)
+        tvDownloadStatus = findViewById(R.id.tvDownloadStatus)
+        btnDownloadApk = findViewById(R.id.btnDownloadApk)
 
         findViewById<Button>(R.id.btnOpenPlayStore).setOnClickListener { openOfficialTikTok() }
         findViewById<Button>(R.id.btnPickApk).setOnClickListener { pickApk() }
+        btnDownloadApk.setOnClickListener { downloadApkFromUrl() }
         btnOpenTikTok.setOnClickListener { openTikTok() }
         btnUninstall.setOnClickListener { uninstallTikTok() }
+        findViewById<Button>(R.id.btnSignup).setOnClickListener { openSignup() }
+        findViewById<Button>(R.id.btnRobloxSearch).setOnClickListener { openRobloxSearch() }
 
         refreshStatus()
     }
@@ -159,6 +174,34 @@ class MainActivity : Activity() {
         startActivity(Intent(Intent.ACTION_UNINSTALL_PACKAGE, Uri.parse("package:$pkg")))
     }
 
+    private fun openSignup() {
+        // Official TikTok registration page (web). No Play Store needed.
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.tiktok.com/signup")))
+        } catch (e: ActivityNotFoundException) {
+            Toast.makeText(this, "Нет браузера для открытия страницы", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun openRobloxSearch() {
+        // Fresh Roblox / devlog videos on TikTok's web search.
+        try {
+            startActivity(
+                Intent(
+                    Intent.ACTION_VIEW,
+                    Uri.parse("https://www.tiktok.com/search?q=Roblox%20devlog")
+                )
+            )
+        } catch (e: ActivityNotFoundException) {
+            startActivity(
+                Intent(
+                    Intent.ACTION_VIEW,
+                    Uri.parse("https://www.google.com/search?q=TikTok+Roblox+devlog")
+                )
+            )
+        }
+    }
+
     // -------------------------------------------------------------- local APK
 
     private fun pickApk() {
@@ -194,6 +237,102 @@ class MainActivity : Activity() {
                 }
             }
         }.start()
+    }
+
+    // ------------------------------------------------- download inside the app
+
+    private fun downloadApkFromUrl() {
+        val urlText = etApkUrl.text.toString().trim()
+        if (!urlText.startsWith("https://")) {
+            Toast.makeText(this, "Нужна HTTPS-ссылка, например https://…/TikTok.apk", Toast.LENGTH_LONG).show()
+            return
+        }
+
+        btnDownloadApk.isEnabled = false
+        setProgress(true)
+        setDownloadStatus("Скачивание…")
+        Thread {
+            var file: File? = null
+            try {
+                file = downloadFile(urlText)
+                validateApk(file)
+                runOnUiThread {
+                    setProgress(false)
+                    btnDownloadApk.isEnabled = true
+                    setDownloadStatus("Скачано: ${file.name} (${file.length() / 1024} КБ). Установка…")
+                    installApkFile(file)
+                }
+            } catch (e: Exception) {
+                file?.delete()
+                runOnUiThread {
+                    setProgress(false)
+                    btnDownloadApk.isEnabled = true
+                    setDownloadStatus("Ошибка: ${e.message}")
+                    Toast.makeText(this, "Не удалось скачать APK: ${e.message}", Toast.LENGTH_LONG).show()
+                }
+            }
+        }.start()
+    }
+
+    private fun downloadFile(urlText: String): File {
+        val connection = URL(urlText).openConnection() as HttpURLConnection
+        connection.apply {
+            connectTimeout = 15_000
+            readTimeout = 30_000
+            instanceFollowRedirects = true
+            requestMethod = "GET"
+            setRequestProperty("User-Agent", "TikTokInstaller/1.1")
+        }
+        try {
+            val code = connection.responseCode
+            if (code !in 200..299) throw IllegalStateException("сервер вернул код $code")
+            val total = connection.contentLengthLong
+            val dir = File(cacheDir, "downloads").apply { mkdirs() }
+            val file = File(dir, apkFileName(urlText))
+
+            connection.inputStream.use { input ->
+                FileOutputStream(file).use { output ->
+                    val buffer = ByteArray(8192)
+                    var downloaded = 0L
+                    while (true) {
+                        val read = input.read(buffer)
+                        if (read == -1) break
+                        output.write(buffer, 0, read)
+                        downloaded += read
+                        runOnUiThread {
+                            if (total > 0) {
+                                progress.max = total.toInt()
+                                progress.progress = downloaded.toInt()
+                            }
+                            setDownloadStatus(
+                                if (total > 0) {
+                                    "Скачивание: ${downloaded / 1024} / ${total / 1024} КБ"
+                                } else {
+                                    "Скачивание: ${downloaded / 1024} КБ…"
+                                }
+                            )
+                        }
+                    }
+                }
+            }
+            return file
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+    private fun apkFileName(urlText: String): String {
+        val path = urlText.substringBefore('?').substringBefore('#')
+        val name = path.substringAfterLast('/').trim()
+        return if (name.isNotBlank() && !name.contains("..") && name.length <= 64) {
+            if (name.endsWith(".apk", ignoreCase = true)) name else "$name.apk"
+        } else {
+            "downloaded.apk"
+        }
+    }
+
+    private fun setDownloadStatus(text: String) {
+        tvDownloadStatus.text = text
     }
 
     private fun validateApk(file: File) {
