@@ -1,6 +1,7 @@
 package com.tiktokinstaller.app
 
 import android.app.Activity
+import android.app.ActivityNotFoundException
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
