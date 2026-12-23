@@ -1,8 +1,8 @@
 package com.tiktokinstaller.app
 
 import android.app.Activity
-import android.app.ActivityNotFoundException
 import android.app.PendingIntent
+import android.content.ActivityNotFoundException
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -234,7 +234,7 @@ class MainActivity : Activity() {
 
             val pfd = session.openWrite("apk")
             try {
-                ParcelFileDescriptor.AutoCloseOutputStream(pfd).use { out ->
+                ParcelFileDescriptor.AutoCloseOutputStream(pfd, true).use { out ->
                     file.inputStream().use { input -> input.copyTo(out) }
                     out.flush()
                 }
@@ -271,7 +271,7 @@ class MainActivity : Activity() {
                 @Suppress("DEPRECATION")
                 registerReceiver(receiver, filter)
             }
-            session.commit(pending)
+            session.commit(pending.intentSender)
         } catch (e: Exception) {
             session?.abandon()
             Toast.makeText(this, "Не удалось начать установку: ${e.message}", Toast.LENGTH_LONG).show()
