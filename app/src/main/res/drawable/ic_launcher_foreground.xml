@@ -1,0 +1,10 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Musical note on a black background (generic icon, not a copy of a brand logo). -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M74,28 L74,66 a11,11 0,1 1,-6,-10.2 L68,32 L52,28 L52,34 L62,36 L62,66 a6,6 0,1 1,-4,-5.6 L58,54 L58,34 L74,37 Z" />
+</vector>
