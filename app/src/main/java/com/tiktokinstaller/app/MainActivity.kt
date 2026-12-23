@@ -232,9 +232,9 @@ class MainActivity : Activity() {
             val sessionId = installer.createSession(params)
             session = installer.openSession(sessionId)
 
-            val pfd = session.openWrite("apk")
+            val pfd = session.openWrite("apk", 0, file.length())
             try {
-                ParcelFileDescriptor.AutoCloseOutputStream(pfd, true).use { out ->
+                ParcelFileDescriptor.AutoCloseOutputStream(pfd).use { out ->
                     file.inputStream().use { input -> input.copyTo(out) }
                     out.flush()
                 }
